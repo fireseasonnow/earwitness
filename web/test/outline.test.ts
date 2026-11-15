@@ -27,3 +27,11 @@ test("the footer denies the affiliation", () => {
   const footer = dayViewSrc.slice(dayViewSrc.indexOf("<footer"));
   expect(footer).toMatch(/not affiliated with Anthropic/);
 });
+
+test("one main landmark holds the hero and the log, not the header or footer", () => {
+  expect([...dayViewSrc.matchAll(/<main[\s>]/g)].length).toBe(1);
+  const main = dayViewSrc.slice(dayViewSrc.indexOf("<main"), dayViewSrc.indexOf("</main>"));
+  expect(main).toContain("<Hero");
+  expect(main).toContain("<PlayLog");
+  expect(main).not.toMatch(/<header|<footer/);
+});

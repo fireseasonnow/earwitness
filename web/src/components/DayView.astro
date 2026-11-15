@@ -66,21 +66,23 @@ const dayStart = AMSTERDAM.dayStart(now).toISOString();
     </div>
   </header>
 
-  {/* Good news and bad news land in the same place, so the reader learns where
-      to look once. The log still renders beneath it either way. */}
-  <Hero hero={hero} now={now} />
+  <main>
+    {/* Good news and bad news land in the same place, so the reader learns where
+        to look once. The log still renders beneath it either way. */}
+    <Hero hero={hero} now={now} />
 
-  <div class="dots mt-[24px] mb-[20px] md:mt-[28px] md:mb-[22px] lg:mt-[30px] lg:mb-[24px]"></div>
+    <div class="dots mt-[24px] mb-[20px] md:mt-[28px] md:mb-[22px] lg:mt-[30px] lg:mb-[24px]"></div>
 
-  {
-    hero.showLog && (
-      <PlayLog
-        plays={plays}
-        nowPlaying={state.kind === "ok" && state.nowPlaying}
-        dayStart={dayStart}
-      />
-    )
-  }
+    {
+      hero.showLog && (
+        <PlayLog
+          plays={plays}
+          nowPlaying={state.kind === "ok" && state.nowPlaying}
+          dayStart={dayStart}
+        />
+      )
+    }
+  </main>
 
   {/* Rendered on every request and in every health state — never in place of
       the play list. It names the stream and denies any relationship to its
