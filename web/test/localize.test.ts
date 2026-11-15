@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { localize, localizeScript } from "../src/lib/localize";
+import { localize } from "../src/lib/localize";
 import { clock } from "../src/lib/time";
 
 /** Just enough of a page for `localize`: elements by attribute, nothing more. */
@@ -67,12 +67,5 @@ describe("localize", () => {
     expect(p.get("data-count").textContent).toBe("1");
     expect(p.get("data-today").textContent).toBe("Thu 12 Nov");
     expect(p.get("data-zone").textContent).toBe("New Zealand Daylight Time");
-  });
-
-  test("the inline script is the tested source, and parses", () => {
-    const src = localizeScript(clock);
-    expect(src).toContain(localize.toString());
-    expect(src).toContain(clock.toString());
-    expect(() => new Function(src)).not.toThrow();
   });
 });

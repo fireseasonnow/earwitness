@@ -17,6 +17,7 @@ import { CACHE_CONTROL, EDGE_TTL_SECONDS, REFRESH_SECONDS } from "../src/lib/fre
 const WEB = join(import.meta.dir, "..", "src");
 const layoutSrc = readFileSync(join(WEB, "layouts", "Layout.astro"), "utf8");
 const indexSrc = readFileSync(join(WEB, "pages", "index.astro"), "utf8");
+const dayViewSrc = readFileSync(join(WEB, "components", "DayView.astro"), "utf8");
 
 describe("the freshness budget", () => {
   /**
@@ -45,7 +46,7 @@ describe("the freshness budget", () => {
 
 describe("Cache-Control gives the page to the edge and not to the browser", () => {
   /**
-   * The load-bearing half. With a browser max-age the meta refresh would redraw
+   * The load-bearing half. With a browser max-age an update would redraw
    * from the browser's own copy, and a reader would sit in front of a frozen
    * page with no request going anywhere — worse than a stale edge, which at
    * least expires for everyone at once.
@@ -79,6 +80,14 @@ describe("both call sites read the budget from here", () => {
   test("Layout.astro takes the cadence from the constant", () => {
     expect(layoutSrc).toContain("REFRESH_SECONDS");
     expect(HARDCODED_REFRESH.test(layoutSrc)).toBe(false);
+  });
+
+  test("the live script takes the cadence from the constant", () => {
+    expect(dayViewSrc).toContain("liveScript(clock, REFRESH_SECONDS * 1000)");
+  });
+
+  test("the timed reload is only for readers without JavaScript", () => {
+    expect(layoutSrc).toMatch(/<noscript>\s*<meta http-equiv="refresh"/);
   });
 
   test("index.astro sends the header and inlines no TTL of its own", () => {

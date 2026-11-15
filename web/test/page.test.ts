@@ -94,14 +94,21 @@ describe("the page as the server renders it", () => {
   });
 
   test("the inline script comes after every mark, and survives the build's transform", () => {
-    const script = /<script>(\(function localize[\s\S]*?)<\/script>/.exec(html)?.[1];
+    const script = /<script>(\(\(\) => \{\s*const localize[\s\S]*?)<\/script>/.exec(html)?.[1];
     expect(script).toBeDefined();
-    expect(html.indexOf("(function localize")).toBeGreaterThan(html.indexOf("data-local="));
+    expect(script).toContain("function follow");
+    expect(html.indexOf("const localize")).toBeGreaterThan(html.indexOf("data-local="));
     // Helpers a bundler injects would be undefined in the browser.
     expect(script).not.toMatch(/__vite|__name\(|__require|import\(/);
     // Run as served, not as Bun would transpile it: Bun inlines module-scope
     // constants into the function, so only Vite's output shows a borrowed one.
-    const empty = { querySelectorAll: () => [], querySelector: () => null };
-    expect(() => new Function("document", script!)(empty)).not.toThrow();
+    const empty = {
+      querySelectorAll: () => [],
+      querySelector: () => null,
+      addEventListener: () => {},
+      visibilityState: "visible",
+    };
+    const win = { document: empty, setTimeout: () => 0, clearTimeout: () => {} };
+    expect(() => new Function("document", "window", script!)(empty, win)).not.toThrow();
   });
 });

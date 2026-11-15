@@ -7,7 +7,7 @@ interface Props {
   title: string;
   /** The unfurl and the search result. Words: `lib/metadata.ts`. */
   description: string;
-  /** Reload every tick so new plays appear live. Cadence: `lib/freshness.ts`. */
+  /** Keep the page current: `lib/live.ts`, or a reload without JavaScript. */
   autoRefresh?: boolean;
 }
 const { title, description, autoRefresh = false } = Astro.props;
@@ -21,7 +21,13 @@ const canonical = absolute(Astro.url.pathname);
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    {autoRefresh && <meta http-equiv="refresh" content={String(REFRESH_SECONDS)} />}
+    {
+      autoRefresh && (
+        <noscript>
+          <meta http-equiv="refresh" content={String(REFRESH_SECONDS)} />
+        </noscript>
+      )
+    }
     <title>{title}</title>
     <meta name="description" content={description} />
 

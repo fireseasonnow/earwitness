@@ -12,6 +12,8 @@ export default defineConfig({
   // no native binding or runtime builtin, so nothing here constrains which
   // runtime executes the output — see design D7.
   adapter: node({ mode: "standalone" }),
+  // A hashed stylesheet URL is how `lib/live.ts` notices a new deploy.
+  build: { inlineStylesheets: "never" },
   vite: {
     plugins: [tailwindcss()],
   },

@@ -41,8 +41,3 @@ export function localize(doc: Document, c: Clock, now: Date): void {
   const count = doc.querySelector<HTMLElement>("[data-count]");
   if (count !== null) count.textContent = String(doc.querySelectorAll("[data-at]").length);
 }
-
-/** The inline script: `localize` in the reader's zone, built from the tested source. */
-export function localizeScript(clockFn: (timeZone?: string) => Clock): string {
-  return `(${localize.toString()})(document, (${clockFn.toString()})(), new Date());`;
-}

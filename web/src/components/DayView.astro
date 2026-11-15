@@ -4,7 +4,8 @@ import Mark from "./Mark.astro";
 import PlayLog from "./PlayLog.astro";
 import { confirmedAt, liveFlag, recentPlays } from "../lib/state";
 import { deriveState } from "../lib/health";
-import { localizeScript } from "../lib/localize";
+import { REFRESH_SECONDS } from "../lib/freshness";
+import { liveScript } from "../lib/live";
 import { hero as heroFor, toneMark } from "../lib/presentation";
 import { AMSTERDAM, clock } from "../lib/time";
 
@@ -16,6 +17,7 @@ const dayStart = AMSTERDAM.dayStart(now).toISOString();
 ---
 
 <div
+  data-live
   class="mx-auto max-w-[680px] px-[20px] pt-[26px] pb-[36px] md:px-[28px] md:pt-[36px] md:pb-[42px] lg:max-w-[760px] lg:px-[32px] lg:pt-[44px] lg:pb-[46px]"
 >
   {/* The page names itself and the station it logs. The footer denies any
@@ -119,7 +121,7 @@ const dayStart = AMSTERDAM.dayStart(now).toISOString();
     >, MIT licensed.
   </footer>
 
-  {/* Inline and last: it runs before first paint, so the 30 s refresh never
-      flashes Amsterdam times. */}
-  <script is:inline set:html={localizeScript(clock)} />
 </div>
+
+{/* Outside `[data-live]`, so a swap doesn't carry a dead copy along. */}
+<script is:inline set:html={liveScript(clock, REFRESH_SECONDS * 1000)} />
