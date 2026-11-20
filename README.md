@@ -58,6 +58,12 @@ Tests, from the root, for all three packages (CI runs the same on every push):
 bun test
 ```
 
+To run them before every push, once per clone:
+
+```bash
+git config core.hooksPath .githooks
+```
+
 Install at the workspace root: inside one package instead, Vite resolves
 `server.fs.allow` to `web/` alone and refuses to read `@earwitness/shared`.
 
