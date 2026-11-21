@@ -72,22 +72,16 @@ describe("Cache-Control gives the page to the edge and not to the browser", () =
  * are asserted against their own sources.
  */
 describe("both call sites read the budget from here", () => {
-  /** A refresh interval written as a literal in the markup. */
-  const HARDCODED_REFRESH = /http-equiv="refresh"\s+content="\d+"/;
   /** A TTL written as a literal instead of built from EDGE_TTL_SECONDS. */
   const HARDCODED_TTL = /s-maxage=\d+/;
-
-  test("Layout.astro takes the cadence from the constant", () => {
-    expect(layoutSrc).toContain("REFRESH_SECONDS");
-    expect(HARDCODED_REFRESH.test(layoutSrc)).toBe(false);
-  });
 
   test("the live script takes the cadence from the constant", () => {
     expect(dayViewSrc).toContain("liveScript(clock, REFRESH_SECONDS * 1000)");
   });
 
-  test("the timed reload is only for readers without JavaScript", () => {
-    expect(layoutSrc).toMatch(/<noscript>\s*<meta http-equiv="refresh"/);
+  /** A timed reload cannot be paused, which WCAG 2.2.1 requires (F41). */
+  test("nothing reloads the page on a timer", () => {
+    expect(layoutSrc).not.toMatch(/http-equiv="refresh"/);
   });
 
   test("index.astro sends the header and inlines no TTL of its own", () => {
@@ -96,9 +90,8 @@ describe("both call sites read the budget from here", () => {
     expect(HARDCODED_TTL.test(indexSrc)).toBe(false);
   });
 
-  test("the guard would catch either violation", () => {
+  test("the guard would catch a hard-coded TTL", () => {
     // A guard whose patterns cannot match a real regression passes forever.
-    expect(HARDCODED_REFRESH.test('<meta http-equiv="refresh" content="30" />')).toBe(true);
     expect(HARDCODED_TTL.test('"public, max-age=0, s-maxage=10"')).toBe(true);
   });
 });

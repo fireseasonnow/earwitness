@@ -17,7 +17,6 @@ const dayStart = AMSTERDAM.dayStart(now).toISOString();
 ---
 
 <div
-  data-live
   class="mx-auto max-w-[680px] px-[20px] pt-[26px] pb-[36px] md:px-[28px] md:pt-[36px] md:pb-[42px] lg:max-w-[760px] lg:px-[32px] lg:pt-[44px] lg:pb-[46px]"
 >
   {/* The page names itself and the station it logs. The footer denies any
@@ -27,7 +26,7 @@ const dayStart = AMSTERDAM.dayStart(now).toISOString();
   >
     <div class="flex items-center gap-[10px]">
       {/* The mark inherits the health tone — grey off air, ochre in trouble. */}
-      <Mark class={toneMark[hero.tone]} />
+      <span data-live class="flex shrink-0"><Mark class={toneMark[hero.tone]} /></span>
       {/* The h1: the only heading on the page that is the same on every render.
           The hero's is state-dependent and cannot be it. Preflight resets `h1`
           to inherit size and weight, so the spans below still carry every visual
@@ -45,7 +44,7 @@ const dayStart = AMSTERDAM.dayStart(now).toISOString();
     </div>
     <div class="flex flex-col text-note tracking-meta text-muted md:items-end md:text-row">
       {/* `localize.ts` swaps in the reader's date and their browser's zone. */}
-      <span
+      <span data-live
         ><time data-today datetime={AMSTERDAM.date(now)}>{AMSTERDAM.day(now)}</time> · <span
           data-zone>Amsterdam time</span
         ></span
@@ -63,12 +62,18 @@ const dayStart = AMSTERDAM.dayStart(now).toISOString();
           rel="noopener"
           class="text-terra-text underline hover:text-terra-hover"
           >GitHub<span class="sr-only"> (opens in a new tab)</span></a
+        ><span data-pause hidden
+          > · <button
+            type="button"
+            class="cursor-pointer text-terra-text underline hover:text-terra-hover"
+            >Pause updates</button
+          ></span
         >
       </span>
     </div>
   </header>
 
-  <main>
+  <main data-live>
     {/* Good news and bad news land in the same place, so the reader learns where
         to look once. The log still renders beneath it either way. */}
     <Hero hero={hero} now={now} />

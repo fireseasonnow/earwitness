@@ -1,16 +1,13 @@
 ---
 import "../styles/global.css";
-import { REFRESH_SECONDS } from "../lib/freshness";
 import { absolute, CARD, SITE_NAME } from "../lib/metadata";
 
 interface Props {
   title: string;
   /** The unfurl and the search result. Words: `lib/metadata.ts`. */
   description: string;
-  /** Keep the page current: `lib/live.ts`, or a reload without JavaScript. */
-  autoRefresh?: boolean;
 }
-const { title, description, autoRefresh = false } = Astro.props;
+const { title, description } = Astro.props;
 
 // The path and not the URL: `?utm_…` and `?via=…` arrivals are one page, and the
 // edge is already told to ignore the query in its cache key.
@@ -21,13 +18,6 @@ const canonical = absolute(Astro.url.pathname);
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    {
-      autoRefresh && (
-        <noscript>
-          <meta http-equiv="refresh" content={String(REFRESH_SECONDS)} />
-        </noscript>
-      )
-    }
     <title>{title}</title>
     <meta name="description" content={description} />
 

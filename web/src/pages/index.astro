@@ -11,6 +11,6 @@ export const prerender = false;
 Astro.response.headers.set("Cache-Control", CACHE_CONTROL);
 ---
 
-<Layout title={PAGE_TITLE} description={PAGE_DESCRIPTION} autoRefresh>
+<Layout title={PAGE_TITLE} description={PAGE_DESCRIPTION}>
   <DayView />
 </Layout>

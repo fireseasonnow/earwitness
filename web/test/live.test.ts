@@ -10,9 +10,24 @@ const CSS = "/_astro/index.aaa.css";
 type Row = { dataset: { at: string }; getBoundingClientRect: () => { top: number } };
 type Root = { rows: Row[]; contains: (n: unknown) => boolean; replaceWith: (r: Root) => void };
 
+type Button = { textContent: string; click: () => void; addEventListener: (_: string, f: () => void) => void };
+
+function fakeButton(): Button {
+  const b: Button = {
+    textContent: "Pause updates",
+    click: () => {},
+    addEventListener: (_, f) => {
+      b.click = f;
+    },
+  };
+  return b;
+}
+
 function fakeDoc(assets: string[], rowsAt: string[] | null, scrollY: () => number) {
   const doc = {
     root: null as Root | null,
+    pause: { hidden: true },
+    button: fakeButton(),
     body: { tag: "body" },
     activeElement: null as unknown,
     visibilityState: "visible",
@@ -21,10 +36,12 @@ function fakeDoc(assets: string[], rowsAt: string[] | null, scrollY: () => numbe
       if (sel.startsWith("link")) {
         return assets.map((a) => ({ getAttribute: (k: string) => (k === "href" ? a : null) }));
       }
+      if (sel === "[data-live]") return doc.root === null ? [] : [doc.root];
       if (sel.endsWith("[data-at]")) return doc.root?.rows ?? [];
       return [];
     },
-    querySelector: (sel: string) => (sel === "[data-live]" ? doc.root : null),
+    querySelector: (sel: string) =>
+      sel === "[data-pause]" ? doc.pause : sel === "[data-pause] button" ? doc.button : null,
     adoptNode: (n: Root) => n,
     addEventListener: (_: string, f: () => void) => {
       doc.listener = f;
@@ -53,6 +70,7 @@ function setup(rowsAt = ["b", "a"]) {
   const pages = new Map<string, { assets: string[]; rows: string[] | null }>();
   const state = { scrollY: 0, reloads: 0, fetches: 0, renders: 0, selection: null as unknown };
   let pending: (() => Promise<void>) | null = null;
+  let delay = -1;
   const doc = fakeDoc([CSS], rowsAt, () => state.scrollY);
   const win = {
     document: doc,
@@ -77,8 +95,9 @@ function setup(rowsAt = ["b", "a"]) {
         return fakeDoc(p.assets, p.rows, () => state.scrollY);
       }
     },
-    setTimeout: (f: () => Promise<void>) => {
+    setTimeout: (f: () => Promise<void>, ms: number) => {
       pending = f;
+      delay = ms;
       return 1;
     },
     clearTimeout: () => {
@@ -91,7 +110,16 @@ function setup(rowsAt = ["b", "a"]) {
     pending = null;
     await f?.();
   };
-  return { win, doc, state, responses, pages, tick, scheduled: () => pending !== null };
+  return {
+    win,
+    doc,
+    state,
+    responses,
+    pages,
+    tick,
+    scheduled: () => pending !== null,
+    delay: () => delay,
+  };
 }
 
 describe("follow", () => {
@@ -186,6 +214,60 @@ describe("follow", () => {
     expect(t.scheduled()).toBe(true);
     await t.tick();
     expect(t.state.fetches).toBe(1);
+  });
+});
+
+describe("pausing", () => {
+  test("the control appears only once the script is running", () => {
+    const t = setup();
+    expect(t.doc.pause.hidden).toBe(false);
+    expect(t.doc.button.textContent).toBe("Pause updates");
+  });
+
+  test("a paused page makes no requests and says how to resume", async () => {
+    const t = setup();
+    t.doc.button.click();
+    expect(t.doc.button.textContent).toBe("Resume updates");
+    expect(t.scheduled()).toBe(false);
+    await t.tick();
+    expect(t.state.fetches).toBe(0);
+  });
+
+  test("a response landing after the pause is not applied", async () => {
+    const t = setup();
+    const root = t.doc.root;
+    t.pages.set("v2", { assets: ["/_astro/index.bbb.css"], rows: ["c", "b", "a"] });
+    t.responses.push({ ok: true, text: "v2" });
+    const inFlight = t.tick();
+    t.doc.button.click();
+    await inFlight;
+    expect(t.doc.root).toBe(root);
+    expect(t.state.reloads).toBe(0);
+    expect(t.scheduled()).toBe(false);
+  });
+
+  test("resuming fetches at once and brings in everything missed", async () => {
+    const t = setup();
+    t.doc.button.click();
+    t.pages.set("v2", { assets: [CSS], rows: ["e", "d", "c", "b", "a"] });
+    t.responses.push({ ok: true, text: "v2" });
+    t.doc.button.click();
+    expect(t.doc.button.textContent).toBe("Pause updates");
+    expect(t.delay()).toBe(0);
+    await t.tick();
+    expect(t.doc.root!.rows.map((r) => r.dataset.at)).toEqual(["e", "d", "c", "b", "a"]);
+    expect(t.scheduled()).toBe(true);
+    expect(t.delay()).toBeGreaterThan(29_000);
+  });
+
+  test("showing a hidden tab does not undo a pause", () => {
+    const t = setup();
+    t.doc.button.click();
+    t.doc.visibilityState = "hidden";
+    t.doc.listener!();
+    t.doc.visibilityState = "visible";
+    t.doc.listener!();
+    expect(t.scheduled()).toBe(false);
   });
 });
 

@@ -1,6 +1,6 @@
 /**
  * How stale the page in front of a reader may be, and the single place that
- * decides it. The meta refresh and the edge cache spend the same budget and a
+ * decides it. The live update and the edge cache spend the same budget and a
  * reader's worst case is their SUM — hence both numbers here, with the test
  * pinning the relationship rather than the values.
  */
