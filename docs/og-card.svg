@@ -61,7 +61,7 @@
     </g>
 
     <!-- Wordmark and tagline in the header's two tiers, at its 0.24em and 0.16em. -->
-    <text x="262" y="290" font-size="96" letter-spacing="23.04" fill="#d97757">EARWITNESS</text>
+    <text x="262" y="290" font-size="96" letter-spacing="23.04" fill="#96523c">EARWITNESS</text>
 
     <rect x="96" y="370" width="950" height="15" fill="url(#halftone)" opacity="0.3" />
 

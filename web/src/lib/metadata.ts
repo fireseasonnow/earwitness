@@ -72,7 +72,7 @@ export const PAGE_DESCRIPTION =
  * edit until it changes. `test/metadata.test.ts` holds the shape of the name.
  */
 export const CARD = {
-  path: "/og-card-2.png",
+  path: "/og-card-3.png",
   width: 1200,
   height: 630,
   alt: "The Earwitness mark and wordmark on the stream's paper ground.",
