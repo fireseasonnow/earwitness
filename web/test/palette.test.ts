@@ -202,19 +202,12 @@ describe("palette — the ratios written next to the tokens", () => {
     }
   });
 
-  /**
-   * The `-text` suffix is the enforcement mechanism for "this tier may set
-   * type", and the one exception is the accent: the live orange runs at a single
-   * tier so the mark and the wordmark match, and the 2.8:1 that costs is a
-   * decision recorded in `global.css`, not an oversight to be found later.
-   */
-  test("a -text tier clears 4.5:1, except the accepted accent", () => {
+  /** The `-text` suffix is the enforcement mechanism for "this tier may set type". */
+  test("a -text tier clears 4.5:1", () => {
     const tiers = TOKENS.filter((t) => t.name.endsWith("-text"));
     expect(tiers.map((t) => t.name)).toEqual(["terra-text", "ochre-text"]);
     for (const t of tiers) {
-      const ratio = contrastOnPaper(resolve(t.value));
-      if (t.name === "terra-text") expect(ratio).toBeCloseTo(2.8, 1);
-      else expect(ratio, `--color-${t.name}`).toBeGreaterThanOrEqual(4.5);
+      expect(contrastOnPaper(resolve(t.value)), `--color-${t.name}`).toBeGreaterThanOrEqual(4.5);
     }
   });
 });

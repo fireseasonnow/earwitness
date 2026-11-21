@@ -39,13 +39,16 @@ const shown = plays.filter((p) => p.detectedAt >= dayStart).length;
 
 <div>
   <div class="mb-[14px] flex items-baseline justify-between md:mb-[16px] lg:mb-[18px]">
-    <span class="text-label font-medium uppercase tracking-label text-muted md:text-note">
+    <h2
+      id="played-today"
+      class="text-label font-medium uppercase tracking-label text-muted md:text-note"
+    >
       Played today
-    </span>
+    </h2>
     <span class="text-row tabular-nums text-muted" data-count>{shown}</span>
   </div>
 
-  <ol reversed class="flex flex-col">
+  <ol reversed aria-labelledby="played-today" class="flex flex-col">
     {
       rows.map((p, i) => {
         const live = nowPlaying && i === 0;
@@ -66,7 +69,7 @@ const shown = plays.filter((p) => p.detectedAt >= dayStart).length;
                 p.artist.length > 0 ? (
                   <Fragment>
                     {p.artist}
-                    <span class="text-faint"> — </span>
+                    <span class="text-muted"> — </span>
                     {p.title}
                   </Fragment>
                 ) : (
@@ -75,11 +78,14 @@ const shown = plays.filter((p) => p.detectedAt >= dayStart).length;
               }
               {
                 live && (
-                  <span
-                    class="ml-[8px] rounded-[3px] bg-terra-text px-[6px] py-[2px] text-label font-medium uppercase tracking-badge whitespace-nowrap text-ink"
-                  >
-                    now
-                  </span>
+                  <Fragment>
+                    <span class="sr-only">, </span>
+                    <span
+                      class="ml-[8px] rounded-[3px] bg-terra px-[6px] py-[2px] text-label font-medium uppercase tracking-badge whitespace-nowrap text-ink"
+                    >
+                      now
+                    </span>
+                  </Fragment>
                 )
               }
             </span>

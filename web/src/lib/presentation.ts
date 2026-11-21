@@ -47,10 +47,9 @@ export interface Hero {
  * the kicker is 10px type, so a tone is free to run a lighter tier on the mark
  * than it may set type in.
  *
- * None of the three spends that freedom today. The live orange runs at one tier
- * by choice — `text-terra` and `text-terra-text` resolve to the same literal so
- * the note and the wordmark match — and the other two are dark enough already.
- * The palette in `global.css` holds the values and the contrast they cost.
+ * Only the live tone uses that freedom: the mark runs the lit orange, which may fill
+ * but not set type, and the kicker the darker step that clears 4.5:1. The
+ * palette in `global.css` holds the values and the contrast they cost.
  *
  * Written as whole literal class names so Tailwind's scanner finds them.
  */
