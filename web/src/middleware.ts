@@ -1,6 +1,25 @@
 import type { APIContext, MiddlewareNext } from "astro";
 import { describeArrival, formatArrival, isPageView } from "./lib/arrival";
 
+export const SECURITY_HEADERS: Readonly<Record<string, string>> = {
+  "strict-transport-security": "max-age=31536000",
+  "cross-origin-opener-policy": "same-origin",
+  "content-security-policy": "frame-ancestors 'none'",
+  "x-content-type-options": "nosniff",
+};
+
+// `Response.redirect()` hands back immutable headers, so those are copied.
+function withSecurityHeaders(response: Response): Response {
+  let out = response;
+  try {
+    out.headers.set("x-content-type-options", "nosniff");
+  } catch {
+    out = new Response(response.body, response);
+  }
+  for (const [name, value] of Object.entries(SECURITY_HEADERS)) out.headers.set(name, value);
+  return out;
+}
+
 /**
  * One journal line per arrival. The whole of the traffic telemetry.
  *
@@ -19,7 +38,7 @@ function log(msg: string): void {
 }
 
 export async function onRequest(context: APIContext, next: MiddlewareNext): Promise<Response> {
-  const response = await next();
+  const response = withSecurityHeaders(await next());
   try {
     if (isPageView(context.request.method, response.status, response.headers.get("content-type"))) {
       // Null is a refresh of a page this reader already has, and it is logged as

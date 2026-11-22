@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { RETENTION_MS } from "@earwitness/shared";
 import { dev } from "astro";
+import { SECURITY_HEADERS } from "../src/middleware";
 import { AMSTERDAM } from "../src/lib/time";
 
 /**
@@ -28,6 +29,7 @@ const PLAYS = [
 
 let server: Awaited<ReturnType<typeof dev>>;
 let html: string;
+let headers: Headers;
 
 beforeAll(async () => {
   writeFileSync(join(DIR, "plays.json"), JSON.stringify({ version: 2, plays: PLAYS }));
@@ -43,6 +45,7 @@ beforeAll(async () => {
   // A same-site referrer reads as a refresh, which the arrival log skips.
   const origin = `http://127.0.0.1:${server.address.port}`;
   const res = await fetch(`${origin}/`, { headers: { referer: `${origin}/` } });
+  headers = res.headers;
   html = await res.text();
 }, 60_000);
 
@@ -54,6 +57,10 @@ afterAll(async () => {
 const rows = () => [...html.matchAll(/<li data-at="([^"]+)"( hidden)?[^>]*>([\s\S]*?)<\/li>/g)];
 
 describe("the page as the server renders it", () => {
+  test("carries the security headers", () => {
+    for (const [name, value] of Object.entries(SECURITY_HEADERS)) expect(headers.get(name)).toBe(value);
+  });
+
   test("every play in the window is a row, and nothing older", () => {
     const inWindow = PLAYS.map((p) => p.detectedAt).filter((at) => Date.parse(at) >= NOW - RETENTION_MS);
     expect(rows().map((r) => r[1])).toEqual(inWindow.reverse());
