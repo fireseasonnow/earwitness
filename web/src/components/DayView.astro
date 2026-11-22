@@ -4,10 +4,9 @@ import Mark from "./Mark.astro";
 import PlayLog from "./PlayLog.astro";
 import { confirmedAt, liveFlag, recentPlays } from "../lib/state";
 import { deriveState } from "../lib/health";
-import { REFRESH_SECONDS } from "../lib/freshness";
-import { liveScript } from "../lib/live";
+import { PAGE_SCRIPT } from "../lib/csp";
 import { hero as heroFor, toneMark } from "../lib/presentation";
-import { AMSTERDAM, clock } from "../lib/time";
+import { AMSTERDAM } from "../lib/time";
 
 const now = new Date();
 const plays = recentPlays(now);
@@ -133,4 +132,4 @@ const dayStart = AMSTERDAM.dayStart(now).toISOString();
 </div>
 
 {/* Outside `[data-live]`, so a swap doesn't carry a dead copy along. */}
-<script is:inline set:html={liveScript(clock, REFRESH_SECONDS * 1000)} />
+<script is:inline set:html={PAGE_SCRIPT} />

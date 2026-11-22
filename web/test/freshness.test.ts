@@ -17,7 +17,7 @@ import { CACHE_CONTROL, EDGE_TTL_SECONDS, REFRESH_SECONDS } from "../src/lib/fre
 const WEB = join(import.meta.dir, "..", "src");
 const layoutSrc = readFileSync(join(WEB, "layouts", "Layout.astro"), "utf8");
 const indexSrc = readFileSync(join(WEB, "pages", "index.astro"), "utf8");
-const dayViewSrc = readFileSync(join(WEB, "components", "DayView.astro"), "utf8");
+const cspSrc = readFileSync(join(WEB, "lib", "csp.ts"), "utf8");
 
 describe("the freshness budget", () => {
   /**
@@ -76,7 +76,7 @@ describe("both call sites read the budget from here", () => {
   const HARDCODED_TTL = /s-maxage=\d+/;
 
   test("the live script takes the cadence from the constant", () => {
-    expect(dayViewSrc).toContain("liveScript(clock, REFRESH_SECONDS * 1000)");
+    expect(cspSrc).toContain("liveScript(clock, REFRESH_SECONDS * 1000)");
   });
 
   /** A timed reload cannot be paused, which WCAG 2.2.1 requires (F41). */

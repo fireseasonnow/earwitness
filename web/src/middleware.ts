@@ -1,10 +1,11 @@
 import type { APIContext, MiddlewareNext } from "astro";
 import { describeArrival, formatArrival, isPageView } from "./lib/arrival";
+import { CONTENT_SECURITY_POLICY } from "./lib/csp";
 
 export const SECURITY_HEADERS: Readonly<Record<string, string>> = {
   "strict-transport-security": "max-age=31536000",
   "cross-origin-opener-policy": "same-origin",
-  "content-security-policy": "frame-ancestors 'none'",
+  "content-security-policy": CONTENT_SECURITY_POLICY,
   "x-content-type-options": "nosniff",
 };
 

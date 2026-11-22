@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { createHash } from "node:crypto";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -58,7 +59,21 @@ const rows = () => [...html.matchAll(/<li data-at="([^"]+)"( hidden)?[^>]*>([\s\
 
 describe("the page as the server renders it", () => {
   test("carries the security headers", () => {
-    for (const [name, value] of Object.entries(SECURITY_HEADERS)) expect(headers.get(name)).toBe(value);
+    // The CSP's script hash depends on how the runtime transpiled the script,
+    // so it is checked against the page itself below rather than against here.
+    for (const [name, value] of Object.entries(SECURITY_HEADERS)) {
+      if (name === "content-security-policy") expect(headers.get(name)).toBeTruthy();
+      else expect(headers.get(name)).toBe(value);
+    }
+  });
+
+  test("the CSP allows exactly the inline scripts the page carries", () => {
+    const inline = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(
+      (m) => `'sha256-${createHash("sha256").update(m[1] ?? "").digest("base64")}'`,
+    );
+    expect(inline.length).toBeGreaterThan(0);
+    const allowed = headers.get("content-security-policy")?.match(/script-src ([^;]+)/)?.[1]?.split(" ");
+    expect(allowed).toEqual(inline);
   });
 
   test("every play in the window is a row, and nothing older", () => {
