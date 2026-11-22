@@ -87,5 +87,6 @@ belong to their respective owners, and the MIT grant above covers this code
 only, not the material it names. The page carries the same disclaimer in its
 footer, where a reader will actually see it.
 
-Roboto Mono is Apache-2.0 and is loaded from Google Fonts rather than vendored,
-so no font files ship in this repository.
+Roboto Mono is Apache-2.0. It comes from the `@fontsource-variable/roboto-mono`
+package and is bundled at build time, so the page serves it from its own origin
+and no font files are committed to this repository.

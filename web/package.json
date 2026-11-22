@@ -15,6 +15,7 @@
   "dependencies": {
     "@astrojs/node": "^11.1.9",
     "@earwitness/shared": "workspace:*",
+    "@fontsource-variable/roboto-mono": "^5.3.0",
     "@tailwindcss/vite": "^4.3.3",
     "astro": "^7.4.2",
     "tailwindcss": "^4.3.3"

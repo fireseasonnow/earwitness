@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "@fontsource-variable/roboto-mono";
 
 /**
  * The design system is Tailwind's theme. These are the only visual
@@ -80,7 +81,7 @@
 
   /* Roboto Mono, behind the platform monospace stack — a webfont that never
    * arrives costs the page its face and nothing else. */
-  --font-mono: "Roboto Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --font-mono: "Roboto Mono Variable", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 
   /* ---- Breakpoints --------------------------------------------------------
    * There are exactly two. Clearing the namespace first leaves `md:` and `lg:`
