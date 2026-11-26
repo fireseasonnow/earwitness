@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { describe, expect, test } from "bun:test";
 import {
   classifyClient,
@@ -10,6 +11,7 @@ import {
   viaTag,
 } from "../src/lib/arrival";
 import { ORIGIN } from "../src/lib/metadata";
+import { cookieValue, isOperatorKey, operatorCookie, operatorDigest } from "../src/lib/operator";
 
 /**
  * Three separate things are pinned here, and only the first is about counting:
@@ -18,7 +20,7 @@ import { ORIGIN } from "../src/lib/metadata";
  *                       count of tab-hours
  *   the ANONYMITY rule  no raw user-agent, no IP, no city, ever, whatever a
  *                       client sends
- *   the LINE format     one event and seven space-free fields, because
+ *   the LINE format     one event and eight space-free fields, because
  *                       `scripts/arrivals.ts` is the read side of this module
  *
  * The second and third have no other guard. A field that starts carrying a
@@ -277,6 +279,7 @@ describe("describeArrival — the record of one visit", () => {
       device: "mobile",
       ua: "chrome",
       bot: false,
+      op: false,
     });
   });
 
@@ -373,7 +376,7 @@ describe("describeArrival — the record of one visit", () => {
 });
 
 describe("formatArrival — the line IS the interface", () => {
-  test("one event and seven fields, in order", () => {
+  test("one event and eight fields, in order", () => {
     const { url, headers } = request("/?via=hn", {
       referer: "https://news.ycombinator.com/item?id=123",
       "user-agent": UA.androidChrome,
@@ -382,11 +385,11 @@ describe("formatArrival — the line IS the interface", () => {
     });
     expect(formatArrival(describeArrival(url, headers)!)).toBe(
       "arrival ref=news.ycombinator.com/item via=hn country=NL tz=Europe/Amsterdam" +
-        " device=mobile ua=chrome bot=0",
+        " device=mobile ua=chrome bot=0 op=0",
     );
   });
 
-  test("eight space-separated tokens, whatever a client sends", () => {
+  test("nine space-separated tokens, whatever a client sends", () => {
     // The README's `awk` splits on spaces. A field carrying one would shift every
     // column after it and silently corrupt a query rather than fail it.
     const { url, headers } = request("/?via=hn%20bsky", {
@@ -396,7 +399,7 @@ describe("formatArrival — the line IS the interface", () => {
       "cf-timezone": "Europe/New York",
     });
     const line = formatArrival(describeArrival(url, headers)!);
-    expect(line.split(" ")).toHaveLength(8);
+    expect(line.split(" ")).toHaveLength(9);
     expect(line.split(" ")[0]).toBe("arrival");
   });
 
@@ -437,5 +440,64 @@ describe("isPageView — derived from the response, not the path", () => {
     expect(isPageView("GET", 200, null)).toBe(false);
     expect(isPageView("HEAD", 200, HTML)).toBe(false);
     expect(isPageView("POST", 200, HTML)).toBe(false);
+  });
+});
+
+const KEY = "k".repeat(16) + "0123456789_-ABCDEFGHIJ";
+const DIGEST = operatorDigest(createHash("sha256").update(KEY).digest("hex"));
+
+describe("operator — your own visits, flagged without identifying anyone", () => {
+  test("the digest must be 64 hex characters or the feature is off", () => {
+    expect(operatorDigest(undefined)).toBeNull();
+    expect(operatorDigest("")).toBeNull();
+    expect(operatorDigest("abc")).toBeNull();
+    expect(operatorDigest(` ${"A".repeat(64)}\n`)).not.toBeNull();
+  });
+
+  test("only the key whose hash is configured matches", () => {
+    expect(isOperatorKey(KEY, DIGEST)).toBe(true);
+    expect(isOperatorKey(`${KEY}x`, DIGEST)).toBe(false);
+    expect(isOperatorKey(KEY, null)).toBe(false);
+    expect(isOperatorKey(null, DIGEST)).toBe(false);
+  });
+
+  test("a short or oddly shaped key never matches, even if its hash were configured", () => {
+    for (const key of ["short", `${KEY} `, `${KEY};x=1`]) {
+      const digest = operatorDigest(createHash("sha256").update(key).digest("hex"));
+      expect(isOperatorKey(key, digest)).toBe(false);
+    }
+  });
+
+  test("the cookie is found among others", () => {
+    expect(cookieValue(`a=1; ew_op=${KEY}; b=2`, "ew_op")).toBe(KEY);
+    expect(cookieValue("xew_op=1", "ew_op")).toBeNull();
+    expect(cookieValue(null, "ew_op")).toBeNull();
+  });
+
+  test("the set-cookie is first-party, script-proof and HTTPS-only", () => {
+    const cookie = operatorCookie(KEY);
+    expect(cookie.startsWith(`ew_op=${KEY};`)).toBe(true);
+    for (const attr of ["Path=/", "HttpOnly", "Secure", "SameSite=Lax", "Max-Age=31536000"]) {
+      expect(cookie).toContain(attr);
+    }
+  });
+
+  test("an arrival carrying the cookie is op=1, and the key never reaches the line", () => {
+    const { url, headers } = request("/", {
+      "user-agent": UA.windowsChrome,
+      cookie: `ew_op=${KEY}`,
+    });
+    const arrival = describeArrival(url, headers, DIGEST)!;
+    expect(arrival.op).toBe(true);
+    const line = formatArrival(arrival);
+    expect(line.endsWith(" op=1")).toBe(true);
+    expect(line).not.toContain(KEY);
+  });
+
+  test("a wrong cookie, or none configured, is an ordinary reader", () => {
+    const wrong = request("/", { "user-agent": UA.windowsChrome, cookie: "ew_op=nope" });
+    expect(describeArrival(wrong.url, wrong.headers, DIGEST)!.op).toBe(false);
+    const right = request("/", { "user-agent": UA.windowsChrome, cookie: `ew_op=${KEY}` });
+    expect(describeArrival(right.url, right.headers, null)!.op).toBe(false);
   });
 });

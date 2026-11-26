@@ -8,7 +8,8 @@
  *
  * Reads stdin, ignores every line that is not an arrival, and prints the span,
  * the human/bot split, readers per Amsterdam day, and the share of each bucket.
- * Bots are counted and then left out of everything after the split.
+ * Bots and the operator's own visits (`op=1`) are counted and then left out of
+ * everything after the split.
  *
  * Shares, not totals, are the answer: the lines are a sample of cache misses —
  * see the header of `src/lib/arrival.ts` — and the totals are Cloudflare's.
@@ -54,11 +55,15 @@ if (rows.length === 0) {
   process.exit(0);
 }
 
-const readers = rows.filter((r) => r.bot !== "1");
+const bots = rows.filter((r) => r.bot === "1").length;
+const operator = rows.filter((r) => r.bot !== "1" && r.op === "1").length;
+const readers = rows.filter((r) => r.bot !== "1" && r.op !== "1");
 const pct = (n: number) => `${((100 * n) / readers.length).toFixed(1).padStart(5)}%`;
 
 console.log(`span      ${rows[0]!.ts} → ${rows.at(-1)!.ts}`);
-console.log(`arrivals  ${rows.length} — ${readers.length} readers, ${rows.length - readers.length} bots`);
+console.log(
+  `arrivals  ${rows.length} — ${readers.length} readers, ${bots} bots, ${operator} yours`,
+);
 
 console.log("\nreaders per Amsterdam day");
 for (const [day, n] of count(readers.map((r) => amsterdamDay(r.ts))).sort((a, b) =>

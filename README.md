@@ -73,6 +73,19 @@ the current day. Both processes must run on the **same host** and resolve the
 **same** directory: the atomic rename the state layer needs is unreliable across
 a network filesystem, and a divergent path is a silent split-brain.
 
+`EARWITNESS_OPERATOR_SHA256` lets the operator's own visits log as `op=1`, so
+`bun run arrivals` can leave them out. Make a key, keep it somewhere private,
+and give the web process only its SHA-256:
+
+```bash
+key=$(openssl rand -base64 33 | tr '+/' '-_')
+printf %s "$key" | shasum -a 256   # → EARWITNESS_OPERATOR_SHA256
+```
+
+Then open `https://earwitness.fyi/operator?key=<key>` once in each browser. It
+sets an HttpOnly cookie for a year and redirects to `/`. Readers never get a
+cookie, and the line records only `op=0` or `op=1`. Unset, `/operator` is a 404.
+
 Field commands and the measurements behind the capture constants:
 [docs/field-notes.md](docs/field-notes.md).
 

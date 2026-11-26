@@ -16,6 +16,8 @@ import { AMSTERDAM } from "../src/lib/time";
 
 const DIR = mkdtempSync(join(tmpdir(), "earwitness-page-test-"));
 process.env.EARWITNESS_STATE = DIR;
+const OPERATOR_KEY = "operator-test-key-0123456789abcdef";
+process.env.EARWITNESS_OPERATOR_SHA256 = createHash("sha256").update(OPERATOR_KEY).digest("hex");
 
 const NOW = Date.now();
 const DAY_START = AMSTERDAM.dayStart(new Date(NOW)).getTime();
@@ -132,5 +134,29 @@ describe("the page as the server renders it", () => {
     };
     const win = { document: empty, setTimeout: () => 0, clearTimeout: () => {} };
     expect(() => new Function("document", "window", script!)(empty, win)).not.toThrow();
+  });
+});
+
+describe("/operator — the one-time link that marks your own browser", () => {
+  const at = (key: string) =>
+    fetch(`http://127.0.0.1:${server.address.port}/operator?key=${key}`, { redirect: "manual" });
+
+  test("the right key sets the cookie and sends you to the page, uncached", async () => {
+    const res = await at(OPERATOR_KEY);
+    expect(res.status).toBe(303);
+    expect(res.headers.get("location")).toBe("/");
+    expect(res.headers.get("set-cookie")).toStartWith(`ew_op=${OPERATOR_KEY};`);
+    expect(res.headers.get("cache-control")).toBe("no-store");
+    expect(res.headers.get("strict-transport-security")).toBe(
+      SECURITY_HEADERS["strict-transport-security"]!,
+    );
+  });
+
+  test("any other key is a 404 with no cookie, and the edge may not keep it", async () => {
+    // The cache key is the route alone, so a cached 404 would be served to the right key too.
+    const res = await at("operator-test-key-0123456789abcdeX");
+    expect(res.status).toBe(404);
+    expect(res.headers.get("set-cookie")).toBeNull();
+    expect(res.headers.get("cache-control")).toBe("no-store");
   });
 });

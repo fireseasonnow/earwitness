@@ -24,6 +24,7 @@
  */
 
 import { ORIGIN } from "./metadata";
+import { cookieValue, isOperatorKey, operatorDigest, OPERATOR_COOKIE } from "./operator";
 
 /** Absent, unusable, or rejected. One token, so a column is never missing. */
 const NONE = "-";
@@ -58,6 +59,8 @@ export interface Arrival extends Client {
   via: string;
   country: string;
   tz: string;
+  /** Carries the operator cookie set by `/operator`. The cookie itself never leaves this module. */
+  op: boolean;
 }
 
 /**
@@ -315,7 +318,11 @@ function namesWeAnswerTo(hostname: string): string[] {
  * does to the `Host` header, and the one this request arrived on, which is what
  * covers `localhost` in development and any preview host.
  */
-export function describeArrival(url: URL, headers: Headers): Arrival | null {
+export function describeArrival(
+  url: URL,
+  headers: Headers,
+  digest: Buffer | null = operatorDigest(),
+): Arrival | null {
   const ref = refererSource(headers.get("referer"), [
     ...namesWeAnswerTo(CANONICAL_HOSTNAME),
     ...namesWeAnswerTo(url.hostname),
@@ -327,11 +334,12 @@ export function describeArrival(url: URL, headers: Headers): Arrival | null {
     country: countryCode(headers.get("cf-ipcountry")),
     tz: timeZone(headers.get("cf-timezone")),
     ...classifyClient(headers.get("user-agent"), headers.has("sec-fetch-dest")),
+    op: isOperatorKey(cookieValue(headers.get("cookie"), OPERATOR_COOKIE), digest),
   };
 }
 
 /**
- * One event name and seven `key=value` fields, space-separated, in a fixed
+ * One event name and eight `key=value` fields, space-separated, in a fixed
  * order.
  *
  * The format is the interface: anything reading these lines back splits on
@@ -342,7 +350,7 @@ export function describeArrival(url: URL, headers: Headers): Arrival | null {
 export function formatArrival(a: Arrival): string {
   return (
     `arrival ref=${a.ref} via=${a.via} country=${a.country} tz=${a.tz}` +
-    ` device=${a.device} ua=${a.ua} bot=${a.bot ? 1 : 0}`
+    ` device=${a.device} ua=${a.ua} bot=${a.bot ? 1 : 0} op=${a.op ? 1 : 0}`
   );
 }
 
