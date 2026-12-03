@@ -57,6 +57,24 @@ afterAll(async () => {
   rmSync(DIR, { recursive: true, force: true });
 });
 
+const inlineScripts = async (page: string) => {
+  const scripts: string[] = [];
+  let current: string | undefined;
+  await new HTMLRewriter()
+    .on("script", {
+      element(el) {
+        current = el.hasAttribute("src") ? undefined : "";
+        if (current !== undefined) el.onEndTag(() => void scripts.push(current!));
+      },
+      text(chunk) {
+        if (current !== undefined) current += chunk.text;
+      },
+    })
+    .transform(new Response(page))
+    .text();
+  return scripts;
+};
+
 const rows = () => [...html.matchAll(/<li data-at="([^"]+)"( hidden)?[^>]*>([\s\S]*?)<\/li>/g)];
 
 describe("the page as the server renders it", () => {
@@ -69,9 +87,9 @@ describe("the page as the server renders it", () => {
     }
   });
 
-  test("the CSP allows exactly the inline scripts the page carries", () => {
-    const inline = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(
-      (m) => `'sha256-${createHash("sha256").update(m[1] ?? "").digest("base64")}'`,
+  test("the CSP allows exactly the inline scripts the page carries", async () => {
+    const inline = (await inlineScripts(html)).map(
+      (body) => `'sha256-${createHash("sha256").update(body).digest("base64")}'`,
     );
     expect(inline.length).toBeGreaterThan(0);
     const allowed = headers.get("content-security-policy")?.match(/script-src ([^;]+)/)?.[1]?.split(" ");
@@ -117,8 +135,8 @@ describe("the page as the server renders it", () => {
     expect(html).toMatch(/data-local="Times follow the time zone your browser reports[^"]*">The log holds one Amsterdam day/);
   });
 
-  test("the inline script comes after every mark, and survives the build's transform", () => {
-    const script = /<script>(\(\(\) => \{\s*const localize[\s\S]*?)<\/script>/.exec(html)?.[1];
+  test("the inline script comes after every mark, and survives the build's transform", async () => {
+    const script = (await inlineScripts(html)).find((body) => /^\(\(\) => \{\s*const localize/.test(body));
     expect(script).toBeDefined();
     expect(script).toContain("function follow");
     expect(html.indexOf("const localize")).toBeGreaterThan(html.indexOf("data-local="));
