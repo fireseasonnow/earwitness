@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
   pull_request:
+  schedule:
+    - cron: "0 6 * * *"
 
 permissions:
   contents: read
@@ -19,6 +21,7 @@ jobs:
         with:
           bun-version: 1.4.0
       - run: bun install --frozen-lockfile
+      - run: bun audit
       # tracker, web and shared. No yt-dlp, ffmpeg or tesseract needed: the
       # tests feed recorded fixtures and only spawn sh and sleep.
       - run: bun test
