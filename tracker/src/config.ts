@@ -105,14 +105,7 @@ export const CONFIG = {
    */
   confirmTailSeconds: 10,
 
-  /*
-   * `yt-dlp -g` returns a media-playlist URL, not a durable stream URL: it is a
-   * snapshot of a sliding window of 2 s segments and stops working after ~25-30 s
-   * ("Error when loading first segment"), whatever the 6 h expiry in its
-   * signature claims. Keep this WELL under the tick interval or every tick
-   * pays a failed capture before re-resolving.
-   */
-  urlMaxAgeMs: 20_000,
+  urlMaxAgeMs: 30 * 60_000,
   emptyOcrThreshold: 3, // consecutive empty ticks before one log line
 
   /**

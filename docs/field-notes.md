@@ -10,9 +10,9 @@ All capture constants live in `tracker/src/config.ts`, including the derivation
 of `crop` and the burst timings.
 
 ```bash
-# resolve the stream URL (the ~6 h embedded expiry is a lie: the media playlist
-# is a sliding window and dies after ~25-30 s). `head -1` because yt-dlp hands
-# back video AND audio; the tracker takes the same first line (`resolve.ts`).
+# resolve the stream URL (good for 30+ min as of 2026-12-10). `head -1` because
+# yt-dlp hands back video AND audio; the tracker takes the same first line
+# (`resolve.ts`).
 URL=$(yt-dlp -g 'https://www.youtube.com/@claude/live' | head -1)
 
 # single tick by hand: one cropped frame + OCR
