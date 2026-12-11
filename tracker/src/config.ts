@@ -106,6 +106,7 @@ export const CONFIG = {
   confirmTailSeconds: 10,
 
   urlMaxAgeMs: 30 * 60_000,
+  urlRefreshRetryMs: 5 * 60_000,
   emptyOcrThreshold: 3, // consecutive empty ticks before one log line
 
   /**

@@ -74,8 +74,9 @@ let staleUrlRetries = 0;
 
 async function getUrl(): Promise<string> {
   try {
-    const { url, resolved } = await streamUrl.get();
+    const { url, resolved, refreshError } = await streamUrl.get();
     if (resolved) log("stream URL resolved");
+    if (refreshError) log(`anomaly refresh_failure: ${refreshError.slice(0, 200)}`);
     streamLive = true;
     return url;
   } catch (e) {
